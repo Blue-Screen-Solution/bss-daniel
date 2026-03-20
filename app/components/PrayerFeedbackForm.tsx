@@ -7,6 +7,19 @@ import { useNavigate, useSearchParams } from 'react-router';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 
   (import.meta.env.PROD ? '' : 'http://localhost:5050') + '/api';
 
+// Solid cream + deeper maroon/burgundy theme (Daniel Prayer-style)
+const PAGE_BG_CREAM =
+  "min-h-[100dvh] bg-[#F8F2EE] pt-[calc(2rem+env(safe-area-inset-top,0px))] px-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))]";
+const TEXT_PRIMARY = "text-[#6B1E2B]";
+const TEXT_MUTED = "text-[#7A5A5F]";
+const BORDER_SOFT = "border-[#E3C8CF]";
+
+// Rose gradient theme (kept for reference - do not delete)
+// const PAGE_BG_ROSE =
+//   "min-h-screen bg-gradient-to-br from-[#F3E8E6] via-[#E8CFCF] to-[#D6A9A9] py-8 px-4";
+// const PRIMARY_BUTTON_ROSE =
+//   "bg-gradient-to-r from-[#D6A9A9] to-[#C99999]";
+
 export function PrayerFeedbackForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -168,40 +181,40 @@ export function PrayerFeedbackForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F3E8E6] via-[#E8CFCF] to-[#D6A9A9] py-8 px-4">
+    <div className={PAGE_BG_CREAM}>
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-white/80 backdrop-blur rounded-full mb-4 shadow-lg">
             🙏
           </div>
-          <h1 className="text-3xl md:text-4xl mb-2 text-[#6B4B4B]">
-            디아스포라 다니엘기도회
+          <h1 className={`text-3xl md:text-4xl mb-2 ${TEXT_PRIMARY}`}>
+            Parking Registration
           </h1>
-          <p className="text-[#8B6B6B]">Prayer Requests & Thankfulness</p>
+          <p className={TEXT_MUTED}>기도제목/감사 / Prayer Requests & Thankfulness</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Card Owner / Card Info Display */}
           {formData.cardId && (
-            <div className="p-6 bg-white/90 backdrop-blur border border-[#E8CFCF] shadow-lg rounded-lg">
+            <div className={`p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}>
               <div>
                 {formData.parentName ? (
                   <>
-                    <p className="text-[#6B4B4B] font-medium">
-                      Registered Parent / Card Owner
+                    <p className={`${TEXT_PRIMARY} font-medium`}>
+                      등록 보호자 / Card Owner
                     </p>
-                    <p className="mt-1 text-lg font-semibold text-[#6B4B4B]">
+                    <p className="mt-1 text-lg font-semibold text-[#6B1E2B]">
                       {formData.parentName}
                     </p>
-                    <p className="mt-1 text-xs text-[#8B6B6B]">
-                      This prayer feedback will be linked to this parent.
+                    <p className="mt-1 text-xs text-[#7A5A5F]">
+                      이 기도제목은 해당 보호자에게 연결됩니다 / This prayer feedback will be linked to this parent.
                     </p>
                   </>
                 ) : (
                   <>
-                    <label htmlFor="cardId" className="text-[#6B4B4B] font-medium">
-                      Card ID
+                    <label htmlFor="cardId" className={`${TEXT_PRIMARY} font-medium`}>
+                      카드 ID / Card ID
                     </label>
                     <input
                       id="cardId"
@@ -209,9 +222,9 @@ export function PrayerFeedbackForm() {
                       type="text"
                       value={formData.cardId}
                       readOnly
-                      className="mt-1 w-full border border-[#E8CFCF] rounded px-3 py-2 text-[#6B4B4B] bg-green-50 border-green-300 font-mono text-sm"
+                      className="mt-1 w-full border border-[#E3C8CF] rounded px-3 py-2 text-[#6B1E2B] bg-green-50 border-green-300 font-mono text-sm"
                     />
-                    <p className="mt-1 text-xs text-[#8B6B6B]">
+                    <p className="mt-1 text-xs text-[#7A5A5F]">
                       Your card ID is automatically detected
                     </p>
                   </>
@@ -221,20 +234,20 @@ export function PrayerFeedbackForm() {
           )}
 
           {/* Gifting Section */}
-          <div className="p-6 bg-white/90 backdrop-blur border border-[#E8CFCF] shadow-lg rounded-lg">
-            <h2 className="text-[#6B4B4B] mb-4">Giving & Gifting</h2>
+          <div className={`p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}>
+            <h2 className={`${TEXT_PRIMARY} mb-4`}>헌금/감사 / Giving & Gifting</h2>
             {formData.church && (
               <div className="mb-4">
-                <p className="text-[#6B4B4B] mb-3 font-medium">Online Giving</p>
+                <p className={`${TEXT_PRIMARY} mb-3 font-medium`}>온라인 헌금 / Online Giving</p>
                 {getTitheUrl() ? (
                   <a
                     href={getTitheUrl() || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#D6A9A9] to-[#C99999] text-white rounded-lg shadow-lg hover:opacity-90 transition-opacity font-medium"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#7A1F2B] hover:bg-[#681A24] text-white rounded-lg shadow-lg transition-colors font-medium"
                   >
                     <span>💝</span>
-                    <span>Give Online via EasyTithe</span>
+                    <span>온라인 헌금 / Give Online via EasyTithe</span>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
@@ -243,17 +256,17 @@ export function PrayerFeedbackForm() {
                   <button
                     type="button"
                     disabled
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#D6A9A9] to-[#C99999] text-white rounded-lg shadow-lg opacity-50 cursor-not-allowed font-medium"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#7A1F2B] text-white rounded-lg shadow-lg opacity-50 cursor-not-allowed font-medium"
                   >
                     <span>💝</span>
-                    <span>Give Online via EasyTithe</span>
+                    <span>온라인 헌금 / Give Online via EasyTithe</span>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </button>
                 )}
                 {getTitheUrl() ? (
-                  <p className="mt-2 text-xs text-[#8B6B6B]">
+                  <p className="mt-2 text-xs text-[#7A5A5F]">
                     Click the button above to make a donation or gift online to {formData.church}
                   </p>
                 ) : (
@@ -266,7 +279,9 @@ export function PrayerFeedbackForm() {
               </div>
             )}
             <div>
-              <label htmlFor="gifting" className="text-[#6B4B4B]">Additional Gifting Information (Optional)</label>
+              <label htmlFor="gifting" className={TEXT_PRIMARY}>
+                추가 헌금/감사 내용(선택) / Additional Gifting Information (Optional)
+              </label>
               <textarea
                 id="gifting"
                 name="gifting"
@@ -274,16 +289,18 @@ export function PrayerFeedbackForm() {
                 value={formData.gifting}
                 onChange={handleChange}
                 placeholder="Enter any additional gifting information or notes..."
-                className="mt-1 w-full border border-[#E8CFCF] focus:border-[#D6A9A9] focus:ring-[#D6A9A9]/20 rounded px-3 py-2 text-[#6B4B4B]"
+                className="mt-1 w-full rounded px-3 py-2 bg-white border border-[#E3C8CF] focus:border-[#7A1F2B] focus:ring-[#7A1F2B]/20 text-[#6B1E2B]"
               />
             </div>
           </div>
 
           {/* Prayer Requests Section */}
-          <div className="p-6 bg-white/90 backdrop-blur border border-[#E8CFCF] shadow-lg rounded-lg">
-            <h2 className="text-[#6B4B4B] mb-4">Prayer Requests & Thankfulness (Optional)</h2>
+          <div className={`p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}>
+            <h2 className={`${TEXT_PRIMARY} mb-4`}>기도제목/감사(선택) / Prayer Requests & Thankfulness (Optional)</h2>
             <div>
-              <label htmlFor="prayerFeedback" className="text-[#6B4B4B]">Share your prayer requests and/or thankfulness</label>
+              <label htmlFor="prayerFeedback" className={TEXT_PRIMARY}>
+                기도제목/감사 공유(선택) / Share your prayer requests and/or thankfulness
+              </label>
               <textarea
                 id="prayerFeedback"
                 name="prayerFeedback"
@@ -291,7 +308,7 @@ export function PrayerFeedbackForm() {
                 value={formData.prayerFeedback}
                 onChange={handleChange}
                 placeholder="Share what you would like us to pray for and/or what you are thankful for (optional)..."
-                className="mt-1 w-full border border-[#E8CFCF] focus:border-[#D6A9A9] focus:ring-[#D6A9A9]/20 rounded px-3 py-2 text-[#6B4B4B]"
+                className="mt-1 w-full rounded px-3 py-2 bg-white border border-[#E3C8CF] focus:border-[#7A1F2B] focus:ring-[#7A1F2B]/20 text-[#6B1E2B]"
               />
             </div>
           </div>
@@ -314,14 +331,20 @@ export function PrayerFeedbackForm() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`flex-1 bg-gradient-to-r from-[#D6A9A9] to-[#C99999] text-white rounded py-2 shadow-lg transition-opacity ${
-                isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90'
+              className={`flex-1 bg-[#7A1F2B] hover:bg-[#681A24] text-white rounded-lg py-2 shadow-lg transition-colors ${
+                isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
               }`}
             >
-              {isSubmitting ? 'Submitting...' : 'Submit'}
+              {isSubmitting ? '제출 중...' : '제출 / Submit'}
             </button>
           </div>
         </form>
+
+        {/* Photo Gallery Section */}
+        <div className={`mt-8 p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}>
+          <h2 className={`${TEXT_PRIMARY} mb-4`}>사진 갤러리 / Photo Gallery</h2>
+          <p className={`${TEXT_MUTED} text-center py-8`}>Photos coming soon...</p>
+        </div>
       </div>
     </div>
   );

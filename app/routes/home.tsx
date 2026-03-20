@@ -3,8 +3,8 @@ import { UserForm, } from "../components/UserForm";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Daniel Prayer Parent Registration Form" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "Vehicle Reservation" },
+    { name: "description", content: "Vehicle reservation" },
   ];
 }
 
