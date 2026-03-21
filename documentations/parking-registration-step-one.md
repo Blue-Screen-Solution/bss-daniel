@@ -217,7 +217,8 @@ Changes made after the initial step-one release:
 
 ## 9. Future Considerations (Not in Step One)
 
-- **parking_zones** table (added separately) for zone-level capacity
-- Parking managers UI for viewing `parking_users` and managing zones
+- **Parking manager (zones IN/OUT)** — implemented in Phase 2; documented in **[parking-registration-admin-management.md](./parking-registration-admin-management.md)** (`/daniel-form/admin/parking`, `/api/parking-zones/*`).
+- **parking_zones** table — used for zone capacity; see admin-management doc for schema and API.
+- Parking staff UI for listing **`parking_users`** (registrations) — still optional / not the same as the zone manager
 - Replace prayer-feedback page with parking info page for registered users
 - GPS capture strategy (browser vs. manual entry)

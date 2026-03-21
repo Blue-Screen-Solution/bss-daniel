@@ -3,8 +3,12 @@ import { PrayerFeedbackForm } from "../components/PrayerFeedbackForm";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Prayer Requests & Thankfulness - Daniel Prayer" },
-    { name: "description", content: "Submit prayer requests and share what you're thankful for" },
+    { title: "Parking, galleries & prayer — Daniel" },
+    {
+      name: "description",
+      content:
+        "Live parking availability, photo galleries, and optional prayer and giving after you scan your card.",
+    },
   ];
 }
 

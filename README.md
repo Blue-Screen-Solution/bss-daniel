@@ -6,13 +6,13 @@ A modern, production-ready template for building full-stack React applications u
 
 ## Features
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+- Server-side rendering
+- Hot Module Replacement (HMR)
+- Asset bundling and optimization
+- Data loading and mutations
+- TypeScript by default
+- TailwindCSS for styling
+- [React Router docs](https://reactrouter.com/)
 
 ## Getting Started
 
@@ -84,4 +84,26 @@ This template comes with [Tailwind CSS](https://tailwindcss.com/) already config
 
 ---
 
-Built with ❤️ using React Router.
+Built using React Router.
+
+---
+## Daniel Form Frontend Notes (bss-daniel/client)
+
+This React Router app is deployed under `https://kcpc.kidsgate.app/daniel-form` and is managed with PM2 (`daniel-form`).
+
+Key frontend behavior (current implementation):
+- Parent/guardian registration UI is implemented in `app/components/UserForm.tsx`
+- Child details UI/validation are hidden on the frontend for now, and the submission always sends `children: []` to the backend
+- Church map is implemented in:
+  - `app/components/ChurchOsmMap.tsx` (OpenStreetMap tiles)
+  - `app/components/ChurchImageMap.tsx` (campus image overlay)
+  - `app/components/ChurchMap.tsx` (switches between the two)
+- Mobile scroll issue mitigation:
+  - On small screens (`max-width: 768px`), the Leaflet map has touch interaction disabled (`dragging`, `touchZoom`, etc.) so page scrolling can reach the bottom reliably.
+  - The map height is reduced on phones (`h-[38vh]` on mobile vs `h-[55vh]` on larger screens).
+- Initial map framing:
+  - `ChurchOsmMap` starts at `zoom={17}`
+  - `UserForm` passes `zoom={17}` to `ChurchOsmMap` so it matches the desired “closer” view on load.
+
+Deployment reference:
+- See `../DEPLOYMENT_SETUP.md` for the full build/run and nginx reverse-proxy steps for the `daniel-form` app.

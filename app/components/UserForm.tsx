@@ -42,7 +42,6 @@ export function UserForm() {
     parentUniqueCode: '',
     cardId: '',
     licensePlate: '',
-    gps: '',
   });
 
   // Auto-fill parentUniqueCode and cardId from URL query parameters
@@ -124,7 +123,6 @@ export function UserForm() {
     message: string;
   } | null>(null);
 
-  const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [step, setStep] = useState(1); // 1 = intro, 2 = form
   const [showBondangFloorPlan, setShowBondangFloorPlan] = useState(false);
   const [showEducationFloorPlan, setShowEducationFloorPlan] = useState(false);
@@ -135,25 +133,6 @@ export function UserForm() {
     } else if (zone.id === 'education') {
       setShowEducationFloorPlan(true);
     }
-  };
-
-  const handleGetLocation = () => {
-    if (!navigator.geolocation) {
-      setSubmitStatus({ type: 'error', message: 'Geolocation is not supported by your browser.' });
-      return;
-    }
-    setIsGettingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setFormData(prev => ({ ...prev, gps: `${pos.coords.latitude},${pos.coords.longitude}` }));
-        setSubmitStatus({ type: null, message: '' });
-        setIsGettingLocation(false);
-      },
-      () => {
-        setSubmitStatus({ type: 'error', message: 'Could not get location. You can leave GPS empty.' });
-        setIsGettingLocation(false);
-      }
-    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -198,7 +177,6 @@ export function UserForm() {
           email: formData.parentEmail.trim() || null,
           licensePlate: formData.licensePlate.trim() || null,
           vehicleNumber: formData.licensePlate.trim() || null,
-          gps: formData.gps.trim() || null,
         }),
       });
 
@@ -434,7 +412,8 @@ export function UserForm() {
 
               <div>
                 <label htmlFor="licensePlate" className={TEXT_PRIMARY}>
-                  차량번호 / License Plate <span className="text-[#7A1F2B]">*</span>
+                  차량번호 / License Plate{' '}
+                  <span className="text-xs text-[#7A5A5F]">(optional)</span>
                 </label>
                 <input
                   id="licensePlate"
@@ -443,35 +422,8 @@ export function UserForm() {
                   value={formData.licensePlate}
                   onChange={handleChange}
                   placeholder="12가 3456"
-                  required
                   className="mt-1 w-full rounded px-3 py-2 bg-white border border-[#E3C8CF] focus:border-[#7A1F2B] focus:ring-[#7A1F2B]/20 text-[#6B1E2B]"
                 />
-              </div>
-
-              <div>
-                <label htmlFor="gps" className={TEXT_PRIMARY}>
-                  GPS 위치 / GPS Location <span className="text-xs text-[#7A5A5F]">(optional)</span>
-                </label>
-                <div className="mt-1 flex gap-2">
-                  <input
-                    id="gps"
-                    name="gps"
-                    type="text"
-                    value={formData.gps}
-                    onChange={handleChange}
-                    placeholder="lat,lng or click button"
-                    readOnly
-                    className="flex-1 rounded px-3 py-2 bg-white border border-[#E3C8CF] text-[#6B1E2B]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleGetLocation}
-                    disabled={isGettingLocation}
-                    className="rounded px-4 py-2 bg-[#E3C8CF] text-[#6B1E2B] hover:bg-[#D6B8BF] disabled:opacity-50 whitespace-nowrap"
-                  >
-                    {isGettingLocation ? '...' : '📍 위치'}
-                  </button>
-                </div>
               </div>
 
               {/* Hide when cardId/uid in URL (auto-filled); show when code in URL or no card in URL */}

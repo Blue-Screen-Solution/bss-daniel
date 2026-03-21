@@ -7,9 +7,26 @@
 
 html,
 body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
   @apply bg-white dark:bg-white;
 
   @media (prefers-color-scheme: dark) {
     color-scheme: dark;
+  }
+}
+
+/* Leaflet default background can show grey areas outside imageOverlay bounds. */
+/* Explicit height ensures map container has correct dimensions for zoom calculation. */
+.church-map-container.leaflet-container {
+  background: transparent !important;
+  height: 38vh !important;
+  height: 38dvh !important;
+}
+@media (min-width: 640px) {
+  .church-map-container.leaflet-container {
+    height: 55vh !important;
+    height: 55dvh !important;
   }
 }
