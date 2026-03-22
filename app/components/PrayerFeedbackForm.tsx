@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams, Link } from 'react-router';
 import type { ParkingZoneRow } from '../types/parkingZone';
 import { useParkingZonesRealtime } from '../hooks/useParkingZonesRealtime';
+import { ChurchCampusMapWithFloorPlans } from './ChurchCampusMapWithFloorPlans';
 
 // Backend API URL - use relative path in production, localhost in development
 const API_BASE_URL =
@@ -71,7 +72,7 @@ function LiveParkingSection({
           <h2 id="live-parking-heading" className={`text-xl font-semibold ${TEXT_PRIMARY}`}>
             실시간 주차 안내 / Live parking
           </h2>
-          <p className={`${TEXT_MUTED} text-sm mt-1`}>{refreshHint}</p>
+          {/* <p className={`${TEXT_MUTED} text-sm mt-1`}>{refreshHint}</p> */}
         </div>
         {isRefreshing && initialLoadDone && !loadError && (
           <span className={`text-xs ${TEXT_MUTED} tabular-nums`} aria-live="polite">
@@ -98,47 +99,92 @@ function LiveParkingSection({
           const full = z.available_spots <= 0;
           const occupied = Math.max(0, z.capacity - z.available_spots);
           const pct = z.capacity > 0 ? Math.min(100, Math.round((occupied / z.capacity) * 100)) : 0;
+          const hasCoords =
+            z.lat != null &&
+            z.lng != null &&
+            !Number.isNaN(Number(z.lat)) &&
+            !Number.isNaN(Number(z.lng));
+          const directionsUrl = hasCoords
+            ? `https://www.google.com/maps/dir/?api=1&destination=${z.lat},${z.lng}`
+            : null;
 
           return (
             <li
               key={z.id}
               className={`rounded-xl border ${BORDER_SOFT} bg-[#FDF9F7] px-4 py-3 sm:px-5 sm:py-4`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className={`font-semibold ${TEXT_PRIMARY}`}>{z.name}</h3>
-                  <p className={`text-xs uppercase tracking-wide ${TEXT_MUTED} mt-0.5`}>Zone {z.id}</p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className={`font-semibold ${TEXT_PRIMARY}`}>{z.name}</h3>
+                      <p className={`text-xs uppercase tracking-wide ${TEXT_MUTED} mt-0.5`}>
+                        Zone {z.id}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      {full ? (
+                        <span className="text-lg font-bold text-[#8B1538]" aria-label="Lot full">
+                          FULL
+                        </span>
+                      ) : (
+                        <span className={`text-lg font-bold tabular-nums ${TEXT_PRIMARY}`}>
+                          {z.available_spots}{' '}
+                          <span className="text-sm font-semibold text-[#7A5A5F]">spots left</span>
+                        </span>
+                      )}
+                      <p className={`text-xs ${TEXT_MUTED} mt-0.5`}>
+                        {occupied} / {z.capacity} occupied
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    className="mt-3 h-2 rounded-full bg-[#E3C8CF] overflow-hidden"
+                    role="progressbar"
+                    aria-valuenow={occupied}
+                    aria-valuemin={0}
+                    aria-valuemax={z.capacity}
+                    aria-label={`${z.name} occupancy`}
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        full ? 'bg-[#C41E3A]' : 'bg-[#1F7A4A]'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="text-right">
-                  {full ? (
-                    <span className="text-lg font-bold text-[#8B1538]" aria-label="Lot full">
-                      FULL
-                    </span>
-                  ) : (
-                    <span className={`text-lg font-bold tabular-nums ${TEXT_PRIMARY}`}>
-                      {z.available_spots}{' '}
-                      <span className="text-sm font-semibold text-[#7A5A5F]">spots left</span>
-                    </span>
-                  )}
-                  <p className={`text-xs ${TEXT_MUTED} mt-0.5`}>
-                    {occupied} / {z.capacity} occupied
-                  </p>
-                </div>
-              </div>
-              <div
-                className="mt-3 h-2 rounded-full bg-[#E3C8CF] overflow-hidden"
-                role="progressbar"
-                aria-valuenow={occupied}
-                aria-valuemin={0}
-                aria-valuemax={z.capacity}
-                aria-label={`${z.name} occupancy`}
-              >
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    full ? 'bg-[#C41E3A]' : 'bg-[#1F7A4A]'
-                  }`}
-                  style={{ width: `${pct}%` }}
-                />
+                {directionsUrl && (
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors"
+                    aria-label={`Get directions to ${z.name}`}
+                    title="Get directions / 길찾기"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                  </a>
+                )}
               </div>
             </li>
           );
@@ -260,11 +306,34 @@ function SaveParkingSpotSection({
 }: {
   cardId: string;
   savedGps: string | null;
-  onSaved: (gps: string) => void;
+  onSaved: (gps: string | null) => void;
   disabled: boolean;
 }) {
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleReset = async () => {
+    setError(null);
+    setIsResetting(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/daniel-form/parking-spot`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId, gps: '' }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        onSaved(null);
+      } else {
+        setError(data.message || 'Failed to clear');
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   const handleSave = () => {
     if (!navigator.geolocation) {
@@ -332,15 +401,27 @@ function SaveParkingSpotSection({
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={handleSave}
-        disabled={disabled || isCapturing}
-        className="inline-flex items-center gap-2 px-6 py-3 bg-[#7A1F2B] hover:bg-[#681A24] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg shadow-lg transition-colors font-medium"
-      >
-        <span>📍</span>
-        <span>{isCapturing ? '위치 확인 중… / Getting location…' : 'Save My Parking Spot'}</span>
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={disabled || isCapturing}
+          className="inline-flex items-center gap-2 px-6 py-3 bg-[#7A1F2B] hover:bg-[#681A24] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg shadow-lg transition-colors font-medium"
+        >
+          <span>📍</span>
+          <span>{isCapturing ? '위치 확인 중… / Getting location…' : 'Save My Parking Spot'}</span>
+        </button>
+        {mapsUrl && (
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={disabled || isResetting}
+            className="inline-flex items-center gap-2 px-4 py-3 border-2 border-[#7A5A5F] hover:bg-[#FDF9F7] disabled:opacity-50 disabled:cursor-not-allowed text-[#6B1E2B] rounded-lg shadow transition-colors font-medium"
+          >
+            <span>{isResetting ? '삭제 중… / Clearing…' : '삭제 / Clear'}</span>
+          </button>
+        )}
+      </div>
 
       {mapsUrl && (
         <div className="mt-4">
@@ -368,16 +449,62 @@ function SaveParkingSpotSection({
 }
 
 function RegistrationSummary({
+  cardId,
   registrantName,
   licensePlateSubmitted,
+  onVehicleNumberUpdated,
 }: {
+  cardId: string;
   registrantName: string;
   licensePlateSubmitted: string | null;
+  onVehicleNumberUpdated: (value: string | null) => void;
 }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftValue, setDraftValue] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const plateLine =
     licensePlateSubmitted && licensePlateSubmitted.trim() !== ''
       ? licensePlateSubmitted.trim()
       : null;
+
+  const startEdit = () => {
+    setDraftValue(plateLine ?? '');
+    setError(null);
+    setIsEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setIsEditing(false);
+    setDraftValue('');
+    setError(null);
+  };
+
+  const saveEdit = async () => {
+    const trimmed = draftValue.trim() || null;
+    setIsSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/daniel-form/vehicle-number`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId, vehicleNumber: trimmed ?? '' }),
+      });
+      const data = (await res.json()) as { success?: boolean; message?: string };
+      if (data.success) {
+        onVehicleNumberUpdated(trimmed);
+        setIsEditing(false);
+        setDraftValue('');
+      } else {
+        setError(data.message || 'Failed to update');
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <section
@@ -396,14 +523,72 @@ function RegistrationSummary({
         </div>
         <div>
           <dt className={`text-sm font-medium ${TEXT_MUTED}`}>차량 번호판 / License plate</dt>
-          <dd className={`mt-1 text-base ${plateLine ? TEXT_PRIMARY : TEXT_MUTED}`}>
-            {plateLine ?? (
+          <dd className="mt-1 flex flex-wrap items-center gap-2">
+            {isEditing ? (
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <input
+                  type="text"
+                  value={draftValue}
+                  onChange={(e) => setDraftValue(e.target.value)}
+                  placeholder="Enter license plate"
+                  className={`flex-1 min-w-0 max-w-xs px-3 py-2 border ${BORDER_SOFT} rounded-lg ${TEXT_PRIMARY} bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F2B]/40`}
+                  autoFocus
+                  aria-label="License plate"
+                  disabled={isSaving}
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={saveEdit}
+                    disabled={isSaving}
+                    className="px-4 py-2 bg-[#7A1F2B] hover:bg-[#681A24] disabled:opacity-50 text-white text-sm font-medium rounded-lg"
+                  >
+                    {isSaving ? 'Saving…' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelEdit}
+                    disabled={isSaving}
+                    className="px-4 py-2 border border-[#E3C8CF] hover:bg-[#FDF9F7] disabled:opacity-50 text-[#6B1E2B] text-sm font-medium rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
               <>
-                License plate not submitted{' '}
-                <span className="text-sm block sm:inline sm:ml-1">/ 번호판 미제출</span>
+                <span className={`text-base ${plateLine ? TEXT_PRIMARY : TEXT_MUTED}`}>
+                  {plateLine ?? (
+                    <>
+                      License plate not submitted{' '}
+                      <span className="text-sm block sm:inline sm:ml-1">/ 번호판 미제출</span>
+                    </>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={startEdit}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-[#7A1F2B] hover:bg-[#FDF9F7] border border-[#E3C8CF] rounded-lg transition-colors"
+                  aria-label="Edit license plate"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
+                  </svg>
+                  수정 / Edit
+                </button>
               </>
             )}
           </dd>
+          {error && (
+            <p className="mt-2 text-sm text-red-600" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       </dl>
     </section>
@@ -470,6 +655,8 @@ export function PrayerFeedbackForm() {
           name: z.name,
           capacity: z.capacity,
           available_spots: z.available_spots,
+          lat: z.lat != null ? Number(z.lat) : null,
+          lng: z.lng != null ? Number(z.lng) : null,
         }))
       );
       setParkingLoadError(null);
@@ -571,8 +758,10 @@ export function PrayerFeedbackForm() {
 
         {cardId ? (
           <RegistrationSummary
+            cardId={cardId}
             registrantName={registrantName}
             licensePlateSubmitted={licensePlateSubmitted}
+            onVehicleNumberUpdated={setLicensePlateSubmitted}
           />
         ) : (
           <p className={`${TEXT_MUTED} text-center py-6 text-sm mb-8`}>
@@ -587,6 +776,34 @@ export function PrayerFeedbackForm() {
           isRefreshing={parkingRefreshing}
           refreshHint={refreshHint}
         />
+
+        <section
+          className={`mb-8 p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}
+          aria-labelledby="campus-map-heading"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 id="campus-map-heading" className={`text-lg font-semibold ${TEXT_PRIMARY}`}>
+              교회 캠퍼스 지도 / Campus map
+            </h2>
+            <Link
+              to="/campus-map"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#6B1E2B] border border-[#E3C8CF] rounded-lg hover:bg-[#FDF9F7] transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                />
+              </svg>
+              Open map in new tab / 새 탭에서 열기
+            </Link>
+          </div>
+          <ChurchCampusMapWithFloorPlans />
+        </section>
 
         {cardId && (
           <SaveParkingSpotSection

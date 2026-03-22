@@ -9,8 +9,8 @@
 
 
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { ChurchInteractiveCampusMap, type CampusZone } from './ChurchInteractiveCampusMap';
+import { useNavigate, useSearchParams, Link } from 'react-router';
+import { ChurchCampusMapWithFloorPlans } from './ChurchCampusMapWithFloorPlans';
 
 // Backend API URL - use relative path in production, localhost in development
 const API_BASE_URL = import.meta.env.VITE_API_URL || 
@@ -124,16 +124,6 @@ export function UserForm() {
   } | null>(null);
 
   const [step, setStep] = useState(1); // 1 = intro, 2 = form
-  const [showBondangFloorPlan, setShowBondangFloorPlan] = useState(false);
-  const [showEducationFloorPlan, setShowEducationFloorPlan] = useState(false);
-
-  const handleZoneSelect = (zone: CampusZone) => {
-    if (zone.id === 'sanctuary') {
-      setShowBondangFloorPlan(true);
-    } else if (zone.id === 'education') {
-      setShowEducationFloorPlan(true);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -186,8 +176,9 @@ export function UserForm() {
         throw new Error(data.message || 'Registration failed');
       }
 
-      // Success! Navigate to success page
-      navigate('/success');
+      // Success! Navigate to success page with cardId for auto-redirect to prayer-feedback
+      const cardIdForRedirect = formData.cardId.trim() || searchParams.get('uid') || searchParams.get('cardId') || '';
+      navigate(cardIdForRedirect ? `/success?cardId=${encodeURIComponent(cardIdForRedirect)}` : '/success');
     } catch (error) {
       setSubmitStatus({
         type: 'error',
@@ -236,8 +227,8 @@ export function UserForm() {
   // Step 1: Intro page with Church Map and Next button
   if (step === 1) {
     return (
-      <div className={PAGE_BG_CREAM}>
-        <div className="max-w-3xl mx-auto">
+      <div className={`min-h-[100dvh] bg-[#F8F2EE] pt-[calc(2rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))]`}>
+        <div className="px-4 max-w-3xl mx-auto">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-white/80 backdrop-blur rounded-full mb-4 shadow-lg">
               🚗
@@ -259,87 +250,39 @@ export function UserForm() {
               다음 / Next
             </button>
           </div>
-
-          {/* Church Map section */}
-          <div className="mt-8">
-            <div className="text-center mb-4">
-              <div className="inline-flex items-center justify-center w-14 h-14 bg-white/80 backdrop-blur rounded-full mb-2 shadow-lg">
-                ⛪
-              </div>
-              <h2 className={`text-2xl md:text-3xl ${TEXT_PRIMARY}`}>Church Map / 교회 지도</h2>
-            </div>
-            <ChurchInteractiveCampusMap
-              onZoneSelect={handleZoneSelect}
-              debugMap={searchParams.get('debugMap') === '1'}
-            />
-          </div>
         </div>
 
-        {/* 본당 (Main Hall) floor plan modal */}
-        {showBondangFloorPlan && (
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4"
-            onClick={() => setShowBondangFloorPlan(false)}
-            role="dialog"
-            aria-modal="true"
-            aria-label="본당 floor plan"
-          >
-            <div
-              className="relative max-h-[90vh] max-w-4xl overflow-auto rounded-lg bg-white shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 flex items-center justify-between border-b border-[#E3C8CF] bg-white px-4 py-2">
-                <h3 className="text-lg font-medium text-[#6B1E2B]">본당 (Main Hall) Floor Plan</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowBondangFloorPlan(false)}
-                  className="rounded p-1 text-[#6B1E2B] hover:bg-[#E3C8CF]/60"
-                  aria-label="Close"
-                >
-                  ✕
-                </button>
-              </div>
-              <img
-                src="/daniel-form/assets/bondang-floor-plan.png"
-                alt="본당 floor plan"
-                className="w-full"
-              />
+        {/* Church Map section - full viewport width on mobile, no side padding */}
+        <div className="mt-8 w-full">
+          <div className="text-center mb-4 px-4">
+            <div className="inline-flex items-center justify-center w-14 h-14 bg-white/80 backdrop-blur rounded-full mb-2 shadow-lg">
+              ⛪
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <h2 className={`text-2xl md:text-3xl ${TEXT_PRIMARY}`}>Church Map / 교회 지도</h2>
+              <Link
+                to="/campus-map"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#6B1E2B] border border-[#E3C8CF] rounded-lg hover:bg-[#FDF9F7] transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  />
+                </svg>
+                Open map in new tab / 새 탭에서 열기
+              </Link>
             </div>
           </div>
-        )}
+            <ChurchCampusMapWithFloorPlans
+              debugMap={searchParams.get('debugMap') === '1'}
+            />
+        </div>
 
-        {/* 교육관 본부 floor plan modal */}
-        {showEducationFloorPlan && (
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4"
-            onClick={() => setShowEducationFloorPlan(false)}
-            role="dialog"
-            aria-modal="true"
-            aria-label="교육관 floor plan"
-          >
-            <div
-              className="relative max-h-[90vh] max-w-4xl overflow-auto rounded-lg bg-white shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 flex items-center justify-between border-b border-[#E3C8CF] bg-white px-4 py-2">
-                <h3 className="text-lg font-medium text-[#6B1E2B]">교육관 1층 (Education Center 1st Floor)</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowEducationFloorPlan(false)}
-                  className="rounded p-1 text-[#6B1E2B] hover:bg-[#E3C8CF]/60"
-                  aria-label="Close"
-                >
-                  ✕
-                </button>
-              </div>
-              <img
-                src="/daniel-form/assets/education-floor-plan.png"
-                alt="교육관 1층 floor plan"
-                className="w-full"
-              />
-            </div>
-          </div>
-        )}
       </div>
     );
   }

@@ -8,4 +8,5 @@ export default [
   route("dashboard", "routes/dashboard.tsx"),
   route("admin/parking", "routes/admin-parking.tsx"),
   route("prayer-feedback", "routes/prayer-feedback.tsx"),
+  route("campus-map", "routes/campus-map.tsx"),
 ] satisfies RouteConfig;

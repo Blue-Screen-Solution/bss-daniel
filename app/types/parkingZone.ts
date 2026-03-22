@@ -3,4 +3,6 @@ export type ParkingZoneRow = {
   name: string;
   capacity: number;
   available_spots: number;
+  lat?: number | null;
+  lng?: number | null;
 };

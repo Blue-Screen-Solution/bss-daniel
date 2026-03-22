@@ -19,6 +19,8 @@ function normalizeZones(data: unknown): ParkingZoneRow[] | null {
     name: z.name,
     capacity: z.capacity,
     available_spots: z.available_spots,
+    lat: z.lat != null ? Number(z.lat) : null,
+    lng: z.lng != null ? Number(z.lng) : null,
   }));
 }
 

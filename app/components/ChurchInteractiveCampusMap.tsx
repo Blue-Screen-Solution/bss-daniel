@@ -70,9 +70,14 @@ export type CampusZone = {
 export function ChurchInteractiveCampusMap({
   onZoneSelect,
   debugMap = false,
+  fullHeight = false,
+  standalone = false,
 }: {
   onZoneSelect?: (zone: CampusZone) => void;
   debugMap?: boolean;
+  fullHeight?: boolean;
+  /** When true (e.g. full-screen new tab), enables zoom/pan on mobile. */
+  standalone?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
@@ -86,27 +91,45 @@ export function ChurchInteractiveCampusMap({
 
     let map: any = null;
     let cleanupView: (() => void) | null = null;
+    let cleanupWheel: (() => void) | null = null;
 
     (async () => {
       const leafletMod: any = await import("leaflet");
       const L = leafletMod?.default ?? leafletMod;
       if (!containerRef.current) return;
       const isMobile = window.matchMedia("(max-width: 768px)").matches;
+      const interactive = standalone || !isMobile;
 
       // CRS.Simple needs minZoom < 0 to fit large images in small containers.
       // Without this, getBoundsZoom clamps to 0 and the map stays too zoomed in.
       map = L.map(containerRef.current, {
         crs: L.CRS.Simple,
         minZoom: -5,
-        scrollWheelZoom: false,
-        zoomControl: true,
-        dragging: !isMobile,
-        touchZoom: !isMobile,
-        tap: !isMobile,
+        scrollWheelZoom: interactive,
+        zoomControl: interactive,
+        dragging: interactive,
+        touchZoom: interactive,
+        tap: interactive,
         boxZoom: false,
-        keyboard: false,
-        doubleClickZoom: !isMobile,
+        keyboard: interactive,
+        doubleClickZoom: interactive,
       });
+
+      // On embedded mobile view, disable zoom so scroll passes through to page
+      if (isMobile && !standalone) {
+        map.scrollWheelZoom?.disable?.();
+        map.touchZoom?.disable?.();
+        map.doubleClickZoom?.disable?.();
+        map.boxZoom?.disable?.();
+        // Block wheel events from reaching Leaflet (some mobile browsers synthesize them from touch)
+        const blockWheel = (e: WheelEvent) => {
+          e.stopPropagation();
+        };
+        containerRef.current.addEventListener("wheel", blockWheel, { passive: true, capture: true });
+        cleanupWheel = () => {
+          containerRef.current?.removeEventListener("wheel", blockWheel);
+        };
+      }
 
       const img = new Image();
       img.src = OVERLAY_SRC;
@@ -134,8 +157,10 @@ export function ChurchInteractiveCampusMap({
           const size = map.getSize();
           if (size.y < 50) return; // Container not ready
           const zoomFit = map.getBoundsZoom(bounds as any, false);
-          map.setMinZoom(-5);
-          map.setMaxZoom(zoomFit + 4);
+          // Embedded mobile: lock zoom to fit. Standalone/desktop: allow zoom in.
+          const lockZoom = isMobile && !standalone;
+          map.setMinZoom(lockZoom ? zoomFit : -5);
+          map.setMaxZoom(lockZoom ? zoomFit : Math.max(zoomFit + 4, 4));
           // No maxZoom cap = use natural fit so campus fills the container.
           map.fitBounds(overlayBounds, {
             padding: [16, 16],
@@ -199,7 +224,7 @@ export function ChurchInteractiveCampusMap({
           });
 
           polygon.on("click", () => {
-            if (zone.id === "sanctuary" || zone.id === "education") {
+            if (zone.id === "sanctuary" || zone.id === "education" || zone.id === "jvc" || zone.id === "community") {
               setTimeout(() => polygon.closePopup(), 0); // Hide Leaflet popup when showing floor plan modal
             }
             onZoneSelectRef.current?.({
@@ -224,6 +249,7 @@ export function ChurchInteractiveCampusMap({
     })();
 
     return () => {
+      cleanupWheel?.();
       cleanupView?.();
       map?.remove?.();
       mapRef.current = null;
@@ -233,7 +259,11 @@ export function ChurchInteractiveCampusMap({
   return (
     <div
       ref={containerRef}
-      className="church-map-container h-[38dvh] sm:h-[55dvh] w-full overflow-hidden rounded-lg"
+      className="church-map-container w-full overflow-hidden rounded-lg"
+      style={{
+        touchAction: "pan-y",
+        height: fullHeight ? "100%" : "clamp(280px, 65dvh, 90vh)",
+      }}
       aria-label="Interactive church campus map"
       role="region"
     />
