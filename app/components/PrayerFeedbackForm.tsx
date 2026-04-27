@@ -1,17 +1,14 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router';
 import type { ParkingZoneRow } from '../types/parkingZone';
-import { useParkingZonesRealtime } from '../hooks/useParkingZonesRealtime';
+import { useParkingZonesLive } from '../hooks/useParkingZonesLive';
 import { ChurchCampusMapWithFloorPlans } from './ChurchCampusMapWithFloorPlans';
+import { LiveParkingSection } from './LiveParkingSection';
+import { StreetParkingSection } from './StreetParkingSection';
 
 // Backend API URL - use relative path in production, localhost in development
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '' : 'http://localhost:5050') + '/api';
-
-/** HTTP poll when Socket.IO is not connected. */
-const PARKING_POLL_FAST_MS = 15_000;
-/** HTTP backup poll while realtime is connected (corrects missed events / DB drift). */
-const PARKING_POLL_BACKUP_MS = 60_000;
 
 // Solid cream + deeper maroon/burgundy theme (Daniel Prayer-style)
 const PAGE_BG_CREAM =
@@ -40,160 +37,29 @@ const PHOTO_GALLERIES: {
   },
 ];
 
-async function parseParkingZonesResponse(response: Response) {
-  const data = (await response.json().catch(() => ({}))) as {
-    success?: boolean;
-    message?: string;
-    data?: unknown;
-  };
-  return { ok: response.ok, data };
-}
+/** Individual sermon / message videos (e.g. by day). Add rows as new videos are published. */
+const YOUTUBE_SERMONS: { dayEn: string; dayKo: string; href: string; title: string }[] = [
+  {
+    dayEn: 'Day 1',
+    dayKo: '1일차',
+    href: 'https://www.youtube.com/watch?v=J8jP566k8iI',
+    title: '2026 미주 애틀랜타 디아스포라 다니엘기도회 1일차 말씀',
+  },
+  {
+    dayEn: 'Day 3',
+    dayKo: '',
+    href: 'https://www.youtube.com/watch?v=a9RP1ilCS4o',
+    title: '2026 미주 애틀랜타 디아스포라 다니엘기도회 3일차 말씀] 내게 능력 주시는 자',
+  },
+  {
+    dayEn: 'Day 4',
+    dayKo: '4일차',
+    href: 'https://www.youtube.com/watch?v=9tYeWEJ6IGI',
+    title: 'Day 4: 미주 애틀랜타 디아스포라 다니엘기도회 4일차 말씀',
+  },
+];
 
-function LiveParkingSection({
-  zones,
-  loadError,
-  initialLoadDone,
-  isRefreshing,
-  refreshHint,
-}: {
-  zones: ParkingZoneRow[];
-  loadError: string | null;
-  initialLoadDone: boolean;
-  isRefreshing: boolean;
-  refreshHint: string;
-}) {
-  return (
-    <section
-      className={`mb-8 p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}
-      aria-labelledby="live-parking-heading"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
-        <div>
-          <h2 id="live-parking-heading" className={`text-xl font-semibold ${TEXT_PRIMARY}`}>
-            실시간 주차 안내 / Live parking
-          </h2>
-          {/* <p className={`${TEXT_MUTED} text-sm mt-1`}>{refreshHint}</p> */}
-        </div>
-        {isRefreshing && initialLoadDone && !loadError && (
-          <span className={`text-xs ${TEXT_MUTED} tabular-nums`} aria-live="polite">
-            업데이트 중…
-          </span>
-        )}
-      </div>
-
-      {loadError && (
-        <div
-          className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800 text-sm"
-          role="alert"
-        >
-          {loadError}
-        </div>
-      )}
-
-      {!loadError && initialLoadDone && zones.length === 0 && (
-        <p className={`${TEXT_MUTED} text-center py-6`}>구역 정보가 아직 없습니다 / No zones configured.</p>
-      )}
-
-      <ul className="flex flex-col gap-4">
-        {zones.map((z) => {
-          const full = z.available_spots <= 0;
-          const occupied = Math.max(0, z.capacity - z.available_spots);
-          const pct = z.capacity > 0 ? Math.min(100, Math.round((occupied / z.capacity) * 100)) : 0;
-          const hasCoords =
-            z.lat != null &&
-            z.lng != null &&
-            !Number.isNaN(Number(z.lat)) &&
-            !Number.isNaN(Number(z.lng));
-          const directionsUrl = hasCoords
-            ? `https://www.google.com/maps/dir/?api=1&destination=${z.lat},${z.lng}`
-            : null;
-
-          return (
-            <li
-              key={z.id}
-              className={`rounded-xl border ${BORDER_SOFT} bg-[#FDF9F7] px-4 py-3 sm:px-5 sm:py-4`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className={`font-semibold ${TEXT_PRIMARY}`}>{z.name}</h3>
-                      <p className={`text-xs uppercase tracking-wide ${TEXT_MUTED} mt-0.5`}>
-                        Zone {z.id}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      {full ? (
-                        <span className="text-lg font-bold text-[#8B1538]" aria-label="Lot full">
-                          FULL
-                        </span>
-                      ) : (
-                        <span className={`text-lg font-bold tabular-nums ${TEXT_PRIMARY}`}>
-                          {z.available_spots}{' '}
-                          <span className="text-sm font-semibold text-[#7A5A5F]">spots left</span>
-                        </span>
-                      )}
-                      <p className={`text-xs ${TEXT_MUTED} mt-0.5`}>
-                        {occupied} / {z.capacity} occupied
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    className="mt-3 h-2 rounded-full bg-[#E3C8CF] overflow-hidden"
-                    role="progressbar"
-                    aria-valuenow={occupied}
-                    aria-valuemin={0}
-                    aria-valuemax={z.capacity}
-                    aria-label={`${z.name} occupancy`}
-                  >
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        full ? 'bg-[#C41E3A]' : 'bg-[#1F7A4A]'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-                {directionsUrl && (
-                  <a
-                    href={directionsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors"
-                    aria-label={`Get directions to ${z.name}`}
-                    title="Get directions / 길찾기"
-                  >
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                      />
-                    </svg>
-                  </a>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
+/** Full-screen image viewer with keyboard navigation and optional prev/next controls. */
 function GalleryLightbox({
   galleryTitle,
   images,
@@ -296,8 +162,12 @@ type CheckCardData = {
   vehicleNumber?: string | null;
   licensePlate?: string | null;
   gps?: string | null;
+  parkingZoneId?: string | null;
+  parkingStatus?: 'in_process' | 'parked' | 'left' | null;
+  leavingSoonMinutes?: number | null;
 };
 
+/** Lets a scanned user save or clear their parked location as GPS coordinates on their card record. */
 function SaveParkingSpotSection({
   cardId,
   savedGps,
@@ -313,6 +183,7 @@ function SaveParkingSpotSection({
   const [isResetting, setIsResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Clears saved GPS for the card via PATCH (empty string). */
   const handleReset = async () => {
     setError(null);
     setIsResetting(true);
@@ -335,6 +206,7 @@ function SaveParkingSpotSection({
     }
   };
 
+  /** Captures current geolocation and PATCHes `gps` as `"lat,lng"` for the card. */
   const handleSave = () => {
     if (!navigator.geolocation) {
       setError('Geolocation is not supported by your browser.');
@@ -448,6 +320,7 @@ function SaveParkingSpotSection({
   );
 }
 
+/** Shows registrant name and license plate with inline edit that PATCHes `vehicle-number` on the server. */
 function RegistrationSummary({
   cardId,
   registrantName,
@@ -469,18 +342,21 @@ function RegistrationSummary({
       ? licensePlateSubmitted.trim()
       : null;
 
+  /** Opens the license plate editor prefilled with the current plate (if any). */
   const startEdit = () => {
     setDraftValue(plateLine ?? '');
     setError(null);
     setIsEditing(true);
   };
 
+  /** Closes the plate editor without saving. */
   const cancelEdit = () => {
     setIsEditing(false);
     setDraftValue('');
     setError(null);
   };
 
+  /** Persists trimmed plate text to the API and updates parent state on success. */
   const saveEdit = async () => {
     const trimmed = draftValue.trim() || null;
     setIsSaving(true);
@@ -595,9 +471,234 @@ function RegistrationSummary({
   );
 }
 
+const LEAVING_SOON_OPTIONS = [5, 10, 15, 20] as const;
+
+/** UI to pick a zone and update parking lifecycle (`in_process`, `parked`, `left`) and “leaving soon” minutes. */
+function ParkingStatusSection({
+  cardId,
+  zones,
+  parkingZoneId,
+  parkingStatus,
+  leavingSoonMinutes,
+  onUpdated,
+}: {
+  cardId: string;
+  zones: ParkingZoneRow[];
+  parkingZoneId: string | null;
+  parkingStatus: 'in_process' | 'parked' | 'left' | null;
+  leavingSoonMinutes: number | null;
+  onUpdated: (next: {
+    parkingZoneId: string;
+    parkingStatus: 'in_process' | 'parked' | 'left';
+    leavingSoonMinutes: number | null;
+  }) => void;
+}) {
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(parkingZoneId || '');
+  const [pendingStatus, setPendingStatus] = useState<'in_process' | 'parked' | 'left' | null>(null);
+  const [pendingLeavingMinutes, setPendingLeavingMinutes] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (parkingZoneId) {
+      setSelectedZoneId(parkingZoneId);
+    }
+  }, [parkingZoneId]);
+
+  /** PATCHes parking status for the selected zone and syncs parent state from the response. */
+  const saveStatus = async (status: 'in_process' | 'parked' | 'left') => {
+    if (!selectedZoneId) {
+      setError('Please select a parking zone first.');
+      return;
+    }
+    setPendingStatus(status);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/daniel-form/parking-status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId, zoneId: selectedZoneId, status }),
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        message?: string;
+        data?: {
+          parkingZoneId?: string;
+          parkingStatus?: 'in_process' | 'parked' | 'left';
+          leavingSoonMinutes?: number | null;
+        };
+      };
+      if (!data.success) {
+        setError(data.message || 'Failed to update parking status');
+        return;
+      }
+      const d = data.data;
+      let nextLeaving: number | null;
+      if (d && 'leavingSoonMinutes' in d) {
+        nextLeaving = d.leavingSoonMinutes == null ? null : Number(d.leavingSoonMinutes);
+      } else {
+        nextLeaving = status === 'left' ? null : leavingSoonMinutes;
+      }
+      onUpdated({
+        parkingZoneId: d?.parkingZoneId || selectedZoneId,
+        parkingStatus: d?.parkingStatus || status,
+        leavingSoonMinutes: nextLeaving != null && Number.isFinite(nextLeaving) ? nextLeaving : null,
+      });
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setPendingStatus(null);
+    }
+  };
+
+  /** PATCHes anonymous “leaving in ~N minutes” hint for the current zone when status allows. */
+  const saveLeavingSoon = async (minutes: number) => {
+    if (!selectedZoneId) {
+      setError('Please select a parking zone first.');
+      return;
+    }
+    if (parkingStatus !== 'in_process' && parkingStatus !== 'parked') {
+      setError('Tap Parking now or Parked first, then choose an estimate.');
+      return;
+    }
+    setPendingLeavingMinutes(minutes);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/daniel-form/leaving-soon`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId, zoneId: selectedZoneId, minutes }),
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        message?: string;
+        data?: { leavingSoonMinutes?: number };
+      };
+      if (!data.success) {
+        setError(data.message || 'Could not save leaving soon');
+        return;
+      }
+      const m = data.data?.leavingSoonMinutes ?? minutes;
+      onUpdated({
+        parkingZoneId: selectedZoneId,
+        parkingStatus: parkingStatus as 'in_process' | 'parked',
+        leavingSoonMinutes: m,
+      });
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setPendingLeavingMinutes(null);
+    }
+  };
+
+  const saving = pendingStatus != null;
+  const savingLeaving = pendingLeavingMinutes != null;
+  const isParked = parkingStatus === 'parked';
+  const isInProcess = parkingStatus === 'in_process';
+  const canLeaveSoon = isParked || isInProcess;
+
+  return (
+    <section
+      className={`mb-8 p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}
+      aria-labelledby="parking-status-heading"
+    >
+      <h2 id="parking-status-heading" className={`text-lg font-semibold ${TEXT_PRIMARY} mb-4`}>
+        내 주차 상태 / My parking status
+      </h2>
+      <p className={`${TEXT_MUTED} text-sm mb-4`}>
+        상태를 업데이트하면 관리자 화면과 실시간 주차 현황이 자동 반영됩니다 / Updating your status
+        updates the live parking board automatically.
+      </p>
+
+      <label className={`block text-sm font-medium ${TEXT_MUTED} mb-2`} htmlFor="parking-zone-select">
+        Parking zone
+      </label>
+      <select
+        id="parking-zone-select"
+        value={selectedZoneId}
+        onChange={(e) => setSelectedZoneId(e.target.value)}
+        className={`mb-4 w-full max-w-xs px-3 py-2 border ${BORDER_SOFT} rounded-lg ${TEXT_PRIMARY} bg-white`}
+      >
+        <option value="">Select a zone</option>
+        {zones.map((z) => (
+          <option key={z.id} value={z.id}>
+            {z.name} ({z.id})
+          </option>
+        ))}
+      </select>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void saveStatus('in_process')}
+          disabled={saving || isInProcess || isParked}
+          className="px-4 py-2 rounded-lg text-white bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {pendingStatus === 'in_process' ? 'Saving…' : 'Parking now'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void saveStatus('parked')}
+          disabled={saving || isParked}
+          className="px-4 py-2 rounded-lg text-white bg-[#1F7A4A] hover:bg-[#196640] disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {pendingStatus === 'parked' ? 'Saving…' : 'Parked'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void saveStatus('left')}
+          disabled={saving}
+          className="px-4 py-2 rounded-lg text-white bg-[#6B1E2B] hover:bg-[#571824] disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {pendingStatus === 'left' ? 'Saving…' : 'Left parking'}
+        </button>
+      </div>
+
+      <div className="mt-5">
+        <p className={`text-sm font-medium ${TEXT_MUTED} mb-2`}>
+          곧 출차 예정 (익명) / Leaving soon (anonymous)
+        </p>
+        <p className={`text-xs ${TEXT_MUTED} mb-2 max-w-lg`}>
+          다른 분들에게 이 구역에 빈 자리가 곧 날 수 있다고 알려요. 이름은 공개되지 않습니다. / Lets
+          others know a space may open in this zone—your name is not shown.
+        </p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Leaving in about">
+          {LEAVING_SOON_OPTIONS.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => void saveLeavingSoon(m)}
+              disabled={saving || savingLeaving || !canLeaveSoon || !selectedZoneId}
+              className="px-3 py-2 rounded-lg text-sm font-medium border border-[#C4A574] bg-[#FFFBF0] text-[#78350F] hover:bg-[#FEF3C7] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {savingLeaving && pendingLeavingMinutes === m ? '…' : `~${m} min`}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className={`mt-3 text-sm ${TEXT_MUTED}`}>
+        Current: {parkingStatus ? parkingStatus.replace('_', ' ') : 'not set'}
+        {selectedZoneId ? ` in zone ${selectedZoneId}` : ''}
+        {leavingSoonMinutes != null && canLeaveSoon ? (
+          <>
+            {' '}
+            · Leaving soon: ~{leavingSoonMinutes} min / 곧 출차: 약 {leavingSoonMinutes}분
+          </>
+        ) : null}
+      </p>
+
+      {error && (
+        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800 text-sm" role="alert">
+          {error}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
- * Shown after QR scan when the card UID exists in `parking_users`.
- * Displays live parking counts from staff, the registrant’s name and optional license plate, and photo galleries.
+ * Post-scan “parking information” hub: registration summary, live zones, street tips, status/GPS,
+ * campus map embed, galleries, and YouTube links when the card is active in `parking_users`.
  */
 export function PrayerFeedbackForm() {
   const navigate = useNavigate();
@@ -607,12 +708,18 @@ export function PrayerFeedbackForm() {
   const [registrantName, setRegistrantName] = useState('');
   const [licensePlateSubmitted, setLicensePlateSubmitted] = useState<string | null>(null);
   const [savedParkingGps, setSavedParkingGps] = useState<string | null>(null);
+  const [parkingZoneId, setParkingZoneId] = useState<string | null>(null);
+  const [parkingStatus, setParkingStatus] = useState<'in_process' | 'parked' | 'left' | null>(null);
+  const [leavingSoonMinutes, setLeavingSoonMinutes] = useState<number | null>(null);
 
-  const [zones, setZones] = useState<ParkingZoneRow[]>([]);
-  const [parkingLoadError, setParkingLoadError] = useState<string | null>(null);
-  const [parkingInitialLoad, setParkingInitialLoad] = useState(false);
-  const [parkingRefreshing, setParkingRefreshing] = useState(false);
-  const parkingAbortRef = useRef<AbortController | null>(null);
+  const {
+    zones,
+    parkingLoadError,
+    parkingInitialLoad,
+    parkingRefreshing,
+    refreshHint,
+    fetchParkingZones,
+  } = useParkingZonesLive();
 
   const [lightbox, setLightbox] = useState<{
     galleryTitle: string;
@@ -620,70 +727,15 @@ export function PrayerFeedbackForm() {
     index: number;
   } | null>(null);
 
-  const applySocketZones = useCallback((next: ParkingZoneRow[]) => {
-    setZones(next);
-    setParkingLoadError(null);
-    setParkingInitialLoad(true);
-  }, []);
-
-  const { realtimeConnected } = useParkingZonesRealtime(applySocketZones);
-
-  const pollMs = realtimeConnected ? PARKING_POLL_BACKUP_MS : PARKING_POLL_FAST_MS;
-  const refreshHint = realtimeConnected
-    ? `봉사팀이 바꾸면 바로 반영됩니다 · ${PARKING_POLL_BACKUP_MS / 1000}s마다 HTTP로 재확인 / Updates instantly when staff change counts; HTTP backup every ${PARKING_POLL_BACKUP_MS / 1000}s.`
-    : `봉사팀이 업데이트한 구역별 잔여 공간입니다 / Space counts from parking volunteers (${PARKING_POLL_FAST_MS / 1000}s HTTP refresh; connecting for live updates…).`;
-
-  const fetchParkingZones = useCallback(async (isPoll: boolean) => {
-    parkingAbortRef.current?.abort();
-    const ac = new AbortController();
-    parkingAbortRef.current = ac;
-    if (isPoll) setParkingRefreshing(true);
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/parking-zones`, { signal: ac.signal });
-      const { ok, data } = await parseParkingZonesResponse(response);
-
-      if (!ok || !data?.success || !Array.isArray(data.data)) {
-        throw new Error(
-          typeof data?.message === 'string' ? data.message : 'Could not load parking zones'
-        );
-      }
-
-      setZones(
-        data.data.map((z: ParkingZoneRow) => ({
-          id: z.id,
-          name: z.name,
-          capacity: z.capacity,
-          available_spots: z.available_spots,
-          lat: z.lat != null ? Number(z.lat) : null,
-          lng: z.lng != null ? Number(z.lng) : null,
-        }))
-      );
-      setParkingLoadError(null);
-    } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return;
-      setParkingLoadError(e instanceof Error ? e.message : 'Failed to load parking info');
-    } finally {
-      setParkingInitialLoad(true);
-      setParkingRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void fetchParkingZones(false);
-    const id = window.setInterval(() => void fetchParkingZones(true), pollMs);
-    return () => {
-      window.clearInterval(id);
-      parkingAbortRef.current?.abort();
-    };
-  }, [fetchParkingZones, pollMs]);
-
+  /** Opens the photo lightbox at a given image index for a gallery. */
   const openLightbox = (galleryTitle: string, images: GalleryImage[], index: number) => {
     setLightbox({ galleryTitle, images, index });
   };
 
+  /** Closes the photo lightbox overlay. */
   const closeLightbox = () => setLightbox(null);
 
+  /** Moves the lightbox index forward/back with wraparound within the current gallery. */
   const stepLightbox = (delta: number) => {
     setLightbox((prev) => {
       if (!prev || prev.images.length === 0) return prev;
@@ -697,6 +749,7 @@ export function PrayerFeedbackForm() {
     const cardIdFromUrl = searchParams.get('uid') || searchParams.get('cardId');
 
     if (cardIdFromUrl) {
+      /** Loads card details when opened with `uid`/`cardId`; redirects to home if inactive or on error. */
       const checkCardStatus = async () => {
         try {
           const response = await fetch(
@@ -725,6 +778,14 @@ export function PrayerFeedbackForm() {
             setLicensePlateSubmitted(plate);
             const gpsVal = row?.gps != null && String(row.gps).trim() !== '' ? String(row.gps).trim() : null;
             setSavedParkingGps(gpsVal);
+            setParkingZoneId(row?.parkingZoneId != null && String(row.parkingZoneId).trim() !== '' ? String(row.parkingZoneId).trim() : null);
+            setParkingStatus(
+              row?.parkingStatus === 'in_process' || row?.parkingStatus === 'parked' || row?.parkingStatus === 'left'
+                ? row.parkingStatus
+                : null
+            );
+            const ls = row?.leavingSoonMinutes;
+            setLeavingSoonMinutes(ls != null && !Number.isNaN(Number(ls)) ? Number(ls) : null);
           } else {
             const cardIdParam = searchParams.get('uid') ? 'uid' : 'cardId';
             navigate(`/?${cardIdParam}=${encodeURIComponent(cardIdFromUrl)}`);
@@ -776,6 +837,27 @@ export function PrayerFeedbackForm() {
           isRefreshing={parkingRefreshing}
           refreshHint={refreshHint}
         />
+
+        <StreetParkingSection
+          cardId={cardId || null}
+          onReportSaved={(gps) => setSavedParkingGps(gps)}
+        />
+
+        {cardId && (
+          <ParkingStatusSection
+            cardId={cardId}
+            zones={zones}
+            parkingZoneId={parkingZoneId}
+            parkingStatus={parkingStatus}
+            leavingSoonMinutes={leavingSoonMinutes}
+            onUpdated={({ parkingZoneId: nextZoneId, parkingStatus: nextStatus, leavingSoonMinutes: nextLs }) => {
+              setParkingZoneId(nextZoneId);
+              setParkingStatus(nextStatus);
+              setLeavingSoonMinutes(nextLs);
+              void fetchParkingZones(true);
+            }}
+          />
+        )}
 
         <section
           className={`mb-8 p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}
@@ -848,6 +930,44 @@ export function PrayerFeedbackForm() {
               )}
             </div>
           ))}
+
+          <section
+            className={`p-6 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg`}
+            aria-labelledby="daniel-youtube-heading"
+          >
+            <h3 id="daniel-youtube-heading" className={`${TEXT_PRIMARY} font-semibold mb-2`}>
+              다니엘기도회 유튜브 채널 / Daniel Prayer&apos;s Youtube channel
+            </h3>
+            <p className={`${TEXT_MUTED} text-sm mb-3`}>
+              예배/기도회 영상 보기 / Watch sermons and prayer videos.
+            </p>
+            <ul className={`mb-4 space-y-2 text-sm ${TEXT_PRIMARY} list-none pl-0`}>
+              {YOUTUBE_SERMONS.map((s) => (
+                <li key={s.href} className="leading-snug">
+                  <span className={`${TEXT_MUTED}`}>
+                    {s.dayEn}
+                    {s.dayKo ? ` / ${s.dayKo}` : null}:{' '}
+                  </span>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium underline decoration-[#E3C8CF] underline-offset-2 hover:text-[#571824] hover:decoration-[#571824]"
+                  >
+                    {s.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a
+              href="https://www.youtube.com/@danielprayer/videos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#6B1E2B] rounded-lg hover:bg-[#571824] transition-colors"
+            >
+              Open YouTube channel / 유튜브 채널 열기
+            </a>
+          </section>
         </div>
       </div>
 

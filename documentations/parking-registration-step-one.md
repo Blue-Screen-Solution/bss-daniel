@@ -222,3 +222,6 @@ Changes made after the initial step-one release:
 - Parking staff UI for listing **`parking_users`** (registrations) — still optional / not the same as the zone manager
 - Replace prayer-feedback page with parking info page for registered users
 - GPS capture strategy (browser vs. manual entry)
+
+
+

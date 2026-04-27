@@ -21,12 +21,10 @@ body {
 /* Explicit height ensures map container has correct dimensions for zoom calculation. */
 .church-map-container.leaflet-container {
   background: transparent !important;
-  height: 38vh !important;
-  height: 38dvh !important;
+  height: clamp(280px, 65dvh, 90vh) !important;
 }
 @media (min-width: 640px) {
   .church-map-container.leaflet-container {
-    height: 55vh !important;
-    height: 55dvh !important;
+    height: 60dvh !important;
   }
 }

@@ -4,6 +4,7 @@ import { ChurchInteractiveCampusMap, type CampusZone } from "./ChurchInteractive
 
 const TEXT_PRIMARY = "text-[#6B1E2B]";
 
+/** Portal modal that locks body scroll and shows one or more floor-plan images with a close control. */
 function FloorPlanModal({
   title,
   onClose,
@@ -71,6 +72,7 @@ function FloorPlanModal({
   return typeof document !== "undefined" ? createPortal(modal, document.body) : null;
 }
 
+/** Interactive zoned campus map plus modals that open building-specific floor plan images on zone tap. */
 export function ChurchCampusMapWithFloorPlans({
   debugMap = false,
   fullHeight = false,
@@ -83,6 +85,7 @@ export function ChurchCampusMapWithFloorPlans({
   const [showJvcFloorPlan, setShowJvcFloorPlan] = useState(false);
   const [showCommunityFloorPlan, setShowCommunityFloorPlan] = useState(false);
 
+  /** Opens the correct floor-plan modal when a clickable campus zone is selected on the map. */
   const handleZoneSelect = (zone: CampusZone) => {
     if (zone.id === "sanctuary") {
       setShowBondangFloorPlan(true);

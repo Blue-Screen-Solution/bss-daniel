@@ -12,6 +12,7 @@ export function getCheckinSocketOrigin(): string {
 
 type ZonesPayload = { success?: boolean; data?: unknown };
 
+/** Coerces raw API zone objects into a consistent `ParkingZoneRow` shape (numbers, booleans, arrays). */
 function normalizeZones(data: unknown): ParkingZoneRow[] | null {
   if (!Array.isArray(data)) return null;
   return data.map((z: ParkingZoneRow) => ({
@@ -19,8 +20,31 @@ function normalizeZones(data: unknown): ParkingZoneRow[] | null {
     name: z.name,
     capacity: z.capacity,
     available_spots: z.available_spots,
+    in_process_count: z.in_process_count != null ? Number(z.in_process_count) : 0,
     lat: z.lat != null ? Number(z.lat) : null,
     lng: z.lng != null ? Number(z.lng) : null,
+    is_recommended: Boolean(z.is_recommended),
+    recommended_priority: z.recommended_priority != null ? Number(z.recommended_priority) : null,
+    recommended_reason: typeof z.recommended_reason === 'string' ? z.recommended_reason : null,
+    recommended_directions:
+      typeof z.recommended_directions === 'string' ? z.recommended_directions : null,
+    recommended_start_at: typeof z.recommended_start_at === 'string' ? z.recommended_start_at : null,
+    recommended_end_at: typeof z.recommended_end_at === 'string' ? z.recommended_end_at : null,
+    is_active_recommendation: Boolean(z.is_active_recommendation),
+    leaving_soon: Boolean(z.leaving_soon),
+    leaving_soon_count:
+      z.leaving_soon_count != null && !Number.isNaN(Number(z.leaving_soon_count))
+        ? Number(z.leaving_soon_count)
+        : Array.isArray(z.leaving_soon_estimates)
+          ? z.leaving_soon_estimates.length
+          : 0,
+    leaving_soon_estimates: Array.isArray(z.leaving_soon_estimates)
+      ? z.leaving_soon_estimates.map((n) => Number(n)).filter((n) => !Number.isNaN(n))
+      : [],
+    leaving_soon_minutes:
+      z.leaving_soon_minutes != null && !Number.isNaN(Number(z.leaving_soon_minutes))
+        ? Number(z.leaving_soon_minutes)
+        : null,
   }));
 }
 
@@ -33,15 +57,19 @@ export function useParkingZonesRealtime(onUpdate: (zones: ParkingZoneRow[]) => v
   const onUpdateRef = useRef(onUpdate);
   onUpdateRef.current = onUpdate;
 
+  // Socket.IO connection setup and subscription handling
   useEffect(() => {
     const url = getCheckinSocketOrigin();
     const socket: Socket = io(url, {
       path: '/socket.io/',
       transports: ['websocket', 'polling'],
-      reconnectionAttempts: 12,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1500,
+      timeout: 10000,
     });
 
+    /** Applies a `parking-zones:update` socket payload to the latest `onUpdate` callback when valid. */
     const onZonesPayload = (payload: ZonesPayload) => {
       const zones = normalizeZones(payload?.data);
       if (payload?.success && zones) onUpdateRef.current(zones);

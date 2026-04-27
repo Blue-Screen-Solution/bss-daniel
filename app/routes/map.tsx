@@ -1,6 +1,7 @@
 import type { Route } from "./+types/map";
 import { ChurchMap } from "../components/ChurchMap";
 
+/** SEO title/description for the standalone church location map route. */
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "Church Location Map - Daniel Prayer" },
@@ -11,6 +12,7 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+/** Full-page wrapper around `ChurchMap` (image or OSM) with heading copy. */
 export default function MapRoute() {
   return (
     <div className="min-h-screen bg-white py-8 px-4">

@@ -17,6 +17,7 @@ const child = spawn(process.execPath, [serveCli, serverBuild], {
   env: { ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'production' },
 });
 
+/** Forwards child exit to this process so PM2/systemd see the correct exit code (or signal). */
 child.on('exit', (code, signal) => {
   if (signal) process.kill(process.pid, signal);
   process.exit(code ?? 1);

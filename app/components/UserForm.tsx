@@ -11,6 +11,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router';
 import { ChurchCampusMapWithFloorPlans } from './ChurchCampusMapWithFloorPlans';
+import { LiveParkingSection } from './LiveParkingSection';
+import { useParkingZonesLive } from '../hooks/useParkingZonesLive';
 
 // Backend API URL - use relative path in production, localhost in development
 const API_BASE_URL = import.meta.env.VITE_API_URL || 
@@ -31,6 +33,10 @@ const PRIMARY_HOVER = "#681A24";
 // const PRIMARY_BUTTON_ROSE =
 //   "bg-gradient-to-r from-[#D6A9A9] to-[#C99999]";
 
+/**
+ * Two-step vehicle reservation: intro with live parking + campus map, then registration POST to the API.
+ * Redirects to parking info when an in-URL card is already registered.
+ */
 export function UserForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -65,6 +71,7 @@ export function UserForm() {
     const cardIdFromUrl = searchParams.get('uid') || searchParams.get('cardId');
     
     if (cardIdFromUrl) {
+      /** Determines if URL card is already assigned; redirects to `/prayer-feedback` when in use. */
       const checkCardStatus = async () => {
         setIsCheckingCard(true);
         try {
@@ -125,6 +132,15 @@ export function UserForm() {
 
   const [step, setStep] = useState(1); // 1 = intro, 2 = form
 
+  const {
+    zones: parkingZones,
+    parkingLoadError,
+    parkingInitialLoad,
+    parkingRefreshing,
+    refreshHint,
+  } = useParkingZonesLive();
+
+  /** Validates and POSTs registration payload, then navigates to `/success` with optional `cardId`. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -189,6 +205,7 @@ export function UserForm() {
     }
   };
 
+  /** Generic controlled-field updater for the registration form state object. */
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     
@@ -239,8 +256,8 @@ export function UserForm() {
           </div>
           <div className={`p-8 bg-white/80 backdrop-blur ${BORDER_SOFT} shadow-lg rounded-lg text-center mb-6`}>
             <p className={`text-xl md:text-2xl ${TEXT_PRIMARY} mb-6 leading-relaxed`}>
-              주차 정보를 확인하고 싶으시면,<br />
-              차량 정보를 등록하셔야 합니다
+              실시간 주차장 현황을 알고 싶으시면,<br />
+              정보를 등록 하셔야 합니다
             </p>
             <button
               type="button"
@@ -250,6 +267,14 @@ export function UserForm() {
               다음 / Next
             </button>
           </div>
+
+          <LiveParkingSection
+            zones={parkingZones}
+            loadError={parkingLoadError}
+            initialLoadDone={parkingInitialLoad}
+            isRefreshing={parkingRefreshing}
+            refreshHint={refreshHint}
+          />
         </div>
 
         {/* Church Map section - full viewport width on mobile, no side padding */}

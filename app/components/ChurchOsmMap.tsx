@@ -26,6 +26,7 @@ const MARKER_SHADOW_URL = new URL(
 ).toString();
 
 
+/** Leaflet map centered on the church with OSM tiles, default marker icons patched for bundlers, and a marker. */
 export function ChurchOsmMap({
   zoom = 17,
 }: {

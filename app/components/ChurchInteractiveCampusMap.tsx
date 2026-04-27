@@ -67,6 +67,10 @@ export type CampusZone = {
   details?: string[];
 };
 
+/**
+ * Leaflet CRS.Simple map over a zoned campus image: clickable polygons, popups, and optional debug styling.
+ * Disables touch zoom on embedded mobile unless `standalone` enables full interaction.
+ */
 export function ChurchInteractiveCampusMap({
   onZoneSelect,
   debugMap = false,

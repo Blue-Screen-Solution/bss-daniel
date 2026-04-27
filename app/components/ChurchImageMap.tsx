@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 
 const OVERLAY_SRC = "/daniel-form/assets/church-campus-map.png";
 
+/** Simple non-interactive-on-mobile Leaflet image map of the static church campus PNG overlay. */
 export function ChurchImageMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);

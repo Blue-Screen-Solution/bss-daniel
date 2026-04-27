@@ -27,6 +27,9 @@ interface DashboardCounts {
   total: number;
 }
 
+/**
+ * Staff view of Daniel-form kids: counts, filter/search, and per-card check-in / check-out toggles via API.
+ */
 export function Dashboard() {
   const [kids, setKids] = useState<Kid[]>([]);
   const [counts, setCounts] = useState<DashboardCounts>({ checkedIn: 0, checkedOut: 0, total: 0 });
@@ -40,6 +43,7 @@ export function Dashboard() {
     fetchKids();
   }, []);
 
+  /** Loads kids list and aggregate counts from `/daniel-form/dashboard/kids`. */
   const fetchKids = async () => {
     try {
       setLoading(true);
@@ -61,6 +65,7 @@ export function Dashboard() {
     }
   };
 
+  /** Flips a child between checked-in (`1`) and checked-out (`0`) and PATCHes the server. */
   const handleStatusToggle = async (kidId: number, currentStatus: '0' | '1') => {
     const newStatus = currentStatus === '1' ? '0' : '1';
     
@@ -126,10 +131,12 @@ export function Dashboard() {
     return true;
   });
 
+  /** Tailwind class string for card border/background styling by check-in status. */
   const getStatusColor = (status: '0' | '1') => {
     return status === '1' ? 'bg-green-100 border-green-300 text-green-800' : 'bg-gray-100 border-gray-300 text-gray-800';
   };
 
+  /** Small pill label showing Checked In vs Checked Out for a kid row. */
   const getStatusBadge = (status: '0' | '1') => {
     return status === '1' ? (
       <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-500 text-white">

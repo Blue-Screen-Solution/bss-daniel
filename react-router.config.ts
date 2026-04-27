@@ -1,5 +1,6 @@
 import type { Config } from "@react-router/dev/config";
 
+/** Framework defaults: SSR on, basename `/daniel-form`, eager route discovery for stable deploys. */
 export default {
   // Config options...
   // Server-side render by default, to enable SPA mode set this to `false`

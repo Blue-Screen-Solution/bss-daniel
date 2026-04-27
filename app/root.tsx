@@ -10,8 +10,19 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 
+/**
+ * Prevent browsers (and some proxies) from caching the HTML shell. After each deploy,
+ * hashed asset names (root-*.js, prayer-feedback-*.js) change; stale HTML → 404 on chunks.
+ */
+export const headers: Route.HeadersFunction = () => ({
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+});
+
+/** Registers favicon, font preconnect, and Inter stylesheet for the document head. */
 export const links: Route.LinksFunction = () => [
-  { rel: "icon", href: "/daniel-form/church.png" },
+  { rel: "icon", href: "/daniel-form/favicon.svg", type: "image/svg+xml" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -24,6 +35,7 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
+/** Root HTML shell: document structure, meta/links from the framework, and child route content. */
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
@@ -45,10 +57,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Top-level app shell; renders the active child route via `<Outlet />`. */
 export default function App() {
   return <Outlet />;
 }
 
+/** Catches route errors and shows a friendly message (and stack trace in development). */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let message = "Oops!";
   let details = "An unexpected error occurred.";

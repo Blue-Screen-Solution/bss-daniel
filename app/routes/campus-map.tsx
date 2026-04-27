@@ -3,6 +3,7 @@ import { ChurchCampusMapWithFloorPlans } from "../components/ChurchCampusMapWith
 
 const TEXT_PRIMARY = "text-[#6B1E2B]";
 
+/** Document metadata for the dedicated full-height campus map tab. */
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "Campus Map / 교회 캠퍼스 지도 — Daniel" },
@@ -13,6 +14,7 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+/** Minimal chrome page that shows only the interactive campus map (fills the viewport). */
 export default function CampusMap() {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-[#F8F2EE]">

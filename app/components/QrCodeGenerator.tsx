@@ -16,6 +16,7 @@ function generateUniqueId(): string {
   return `PARENT-${timestamp}-${random}`;
 }
 
+/** Builds registration QR URLs from a generated parent code and/or NFC card id after server status check. */
 export function QrCodeGenerator() {
   const [searchParams] = useSearchParams();
   const [uniqueId, setUniqueId] = useState<string>('');
@@ -60,6 +61,7 @@ export function QrCodeGenerator() {
     }
   }, [cardStatus.status, cardId]);
 
+  /** Composes the absolute registration URL for the SVG QR (`code` and/or `cardId` query params). */
   const updateQrUrl = (id: string, card: string, useCardIdAsMain: boolean = false) => {
     // Get the current origin and pathname (works in both dev and production)
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -83,12 +85,14 @@ export function QrCodeGenerator() {
     setQrUrl(url);
   };
 
+  /** Issues a new random parent code and refreshes the QR target URL (keeps current card id if any). */
   const handleGenerateNew = () => {
     const newId = generateUniqueId();
     setUniqueId(newId);
     updateQrUrl(newId, cardId);
   };
 
+  /** Looks up whether a physical card can receive a new registration QR (unassigned vs active). */
   const checkCardStatus = async (cardIdToCheck: string) => {
     if (!cardIdToCheck.trim()) {
       setCardStatus({ status: null, message: '' });
@@ -137,6 +141,7 @@ export function QrCodeGenerator() {
   };
 
 
+  /** Copies the current registration URL to the clipboard for staff to paste elsewhere. */
   const handleCopyUrl = async () => {
     try {
       await navigator.clipboard.writeText(qrUrl);
@@ -146,6 +151,7 @@ export function QrCodeGenerator() {
     }
   };
 
+  /** Serializes the on-page SVG QR to a downloadable `.svg` file in the browser. */
   const handleDownloadQr = () => {
     const svg = document.getElementById('qr-code-svg');
     if (!svg) return;

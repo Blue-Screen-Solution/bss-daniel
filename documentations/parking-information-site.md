@@ -106,3 +106,6 @@ The prayer-feedback page is now a **read-only landing** shown after a QR scan wh
 
 - **parking-registration-admin-management.md** — Parking manager, zones API, realtime, deploy notes
 - **parking-registration-step-one.md** — Registration flow, check-card, vehicle reservation
+
+
+
